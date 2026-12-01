@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NovaMart SQL-in-Weights Arena (Natural Language + SQL)</title>
+<style>
+  :root {
+    --bg: #0b101b; --panel: #121929; --panel2: #182236; --border: #26334d;
+    --text: #e6edf7; --muted: #8ea0bd; --accent: #38bdf8; --accent-dim: rgba(56,189,248,0.14);
+    --purple: #a78bfa; --purple-bg: rgba(167,139,250,0.14);
+    --green: #34d399; --green-bg: rgba(52,211,153,0.14);
+    --red: #f87171; --red-bg: rgba(248,113,113,0.14);
+    --amber: #fbbf24; --amber-bg: rgba(251,191,36,0.12);
+    --code-bg: #070b14;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; }
+  body { display: flex; flex-direction: column; overflow: hidden; }
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 18px; background: var(--panel); border-bottom: 1px solid var(--border); flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .brand h1 { font-size: 1rem; margin: 0; font-weight: 700; }
+  .pill { font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; background: var(--accent-dim); color: var(--accent); font-weight: 600; }
+  .pill.muted { background: var(--panel2); color: var(--muted); }
+  .pill.green { background: var(--green-bg); color: var(--green); }
+  .pill.red { background: var(--red-bg); color: var(--red); }
+  .pill.purple { background: var(--purple-bg); color: var(--purple); }
+  .pill.clickable { cursor: pointer; border: 1px solid transparent; }
+  .pill.clickable:hover { border-color: var(--accent); }
+  .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .seg { display: inline-flex; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 2px; }
+  .seg button { border: 0; background: transparent; color: var(--muted); padding: 5px 10px; font-size: 0.77rem; font-weight: 600; border-radius: 6px; cursor: pointer; }
+  .seg button.active { background: var(--panel2); color: var(--text); }
+  select, button.btn, input.field {
+    background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 7px; padding: 5px 9px; font-size: 0.77rem;
+  }
+  select, button.btn { cursor: pointer; }
+  input.field { background: var(--bg); width: 100%; font-family: inherit; }
+  input.field:focus { outline: none; border-color: var(--accent); }
+  button.btn:hover:not(:disabled) { border-color: var(--accent); }
+  button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.btn.primary { background: var(--accent); color: #071320; border-color: var(--accent); font-weight: 700; }
+  button.btn.active { border-color: var(--accent); background: var(--accent-dim); color: var(--accent); }
+  button.btn.danger { color: var(--red); border-color: rgba(248,113,113,0.35); }
+  button.btn.danger:hover:not(:disabled) { background: var(--red-bg); border-color: var(--red); }
+  button.btn.sm { padding: 3px 8px; font-size: 0.72rem; }
+
+  .subbar {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: 8px 18px; background: #0e1422; border-bottom: 1px solid var(--border); font-size: 0.77rem;
+  }
+  .subbar .label { color: var(--muted); font-weight: 600; }
+  .chip { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px; font-size: 0.73rem; cursor: pointer; }
+  .chip:hover { border-color: var(--accent); color: var(--accent); }
+
+  #dbDrawer {
+    display: none; max-height: 280px; overflow-y: auto; padding: 12px 18px;
+    background: #0d1321; border-bottom: 1px solid var(--border);
+  }
+  #dbDrawer.open { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+  .db-card { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 8px; overflow-x: auto; }
+  .db-card h3 { margin: 0 0 6px; font-size: 0.8rem; color: var(--accent); }
+
+  #cloudDrawer {
+    display: none; max-height: 410px; overflow-y: auto; padding: 14px 18px;
+    background: #0d1322; border-bottom: 1px solid var(--border);
+  }
+  #cloudDrawer.open { display: block; }
+  .cloud-grid { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(340px, 1.15fr); gap: 14px; max-width: 1400px; margin: 0 auto; }
+  @media (max-width: 820px) { .cloud-grid { grid-template-columns: 1fr; } }
+  .cloud-panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+  .cloud-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .cloud-panel-head h3 { margin: 0; font-size: 0.85rem; color: var(--text); }
+  .provider-list { display: flex; flex-direction: column; gap: 8px; }
+  .provider-card { background: var(--panel2); border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px; display: flex; flex-direction: column; gap: 6px; }
+  .provider-card.disabled { opacity: 0.65; }
+  .provider-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .provider-name { font-weight: 700; font-size: 0.82rem; display: flex; align-items: center; gap: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 999px; display: inline-block; background: var(--muted); }
+  .dot.ok { background: var(--green); }
+  .dot.err { background: var(--red); }
+  .dot.warn { background: var(--amber); }
+  .provider-url { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.72rem; color: var(--muted); word-break: break-all; }
+  .provider-models { display: flex; flex-wrap: wrap; gap: 5px; }
+  .model-tag { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.69rem; padding: 2px 7px; border-radius: 5px; background: var(--code-bg); border: 1px solid var(--border); color: var(--text); }
+  .model-tag.lora { border-color: rgba(167,139,250,0.45); color: var(--purple); }
+  .provider-err { font-size: 0.72rem; color: var(--red); background: var(--red-bg); padding: 4px 7px; border-radius: 5px; }
+  .provider-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .form-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+  .form-row.full { grid-column: 1 / -1; }
+  .form-row label { font-size: 0.72rem; color: var(--muted); font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .form-check { display: inline-flex; align-items: center; gap: 5px; font-size: 0.74rem; color: var(--muted); cursor: pointer; }
+  .test-box { margin-top: 8px; padding: 7px 9px; border-radius: 7px; font-size: 0.74rem; display: none; }
+  .test-box.show { display: block; }
+  .test-box.ok { background: var(--green-bg); border: 1px solid rgba(52,211,153,0.35); color: var(--green); }
+  .test-box.err { background: var(--red-bg); border: 1px solid rgba(248,113,113,0.35); color: var(--red); }
+  .test-box.info { background: var(--panel2); border: 1px solid var(--border); color: var(--muted); }
+
+  table.sql-tbl { width: 100%; border-collapse: collapse; font-size: 0.74rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  table.sql-tbl th, table.sql-tbl td { padding: 3px 6px; border: 1px solid var(--border); text-align: left; }
+  table.sql-tbl th { background: var(--panel2); color: var(--muted); font-weight: 600; }
+
+  #oracleBar {
+    display: none; padding: 8px 18px; background: #0c1724; border-bottom: 1px solid var(--border);
+    max-height: 150px; overflow-y: auto;
+  }
+  #oracleBar.open { display: block; }
+  .oracle-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.75rem; color: var(--green); font-weight: 700; margin-bottom: 6px; flex-wrap: wrap; }
+
+  #arena { flex: 1; display: grid; gap: 12px; padding: 12px 18px; overflow: hidden; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #arena.cols-1 { grid-template-columns: minmax(0, 900px); justify-content: center; }
+  #arena.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #arena.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .empty-arena { grid-column: 1 / -1; align-self: center; justify-self: center; max-width: 520px; text-align: center; background: var(--panel); border: 1px dashed var(--border); border-radius: 12px; padding: 24px; }
+  .empty-arena h2 { margin: 0 0 8px; font-size: 1rem; }
+  .empty-arena p { margin: 0 0 14px; font-size: 0.82rem; color: var(--muted); line-height: 1.5; }
+
+  .pane { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--border); border-radius: 11px; overflow: hidden; min-height: 0; }
+  .pane-head { padding: 10px 12px; background: var(--panel2); border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px; }
+  .pane-head select { width: 100%; font-weight: 600; font-size: 0.82rem; background: var(--bg); }
+  .pane-meta { font-size: 0.72rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px; }
+  .messages { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+
+  .card { padding: 10px 12px; border-radius: 9px; background: var(--panel2); border: 1px solid var(--border); font-size: 0.82rem; }
+  .card.pending { color: var(--muted); font-style: italic; }
+  .card.err { background: var(--red-bg); color: var(--red); border-color: rgba(248,113,113,0.35); }
+  .prompt-q { font-size: 0.8rem; color: #dbeafe; background: #1d2b45; padding: 6px 9px; border-radius: 6px; margin-bottom: 8px; white-space: pre-wrap; }
+  .prompt-q.sql { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.75rem; background: var(--code-bg); }
+  .nl-answer { font-size: 0.86rem; color: var(--text); margin: 4px 0 8px; line-height: 1.45; }
+  .plan-box { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.72rem; color: #7dd3fc; background: var(--code-bg); border: 1px solid rgba(56,189,248,0.25); padding: 4px 7px; border-radius: 6px; margin-bottom: 8px; white-space: pre-wrap; }
+
+  .badge { display: inline-flex; align-items: center; gap: 5px; font-size: 0.72rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; }
+  .badge.pass { background: var(--green-bg); color: var(--green); border: 1px solid rgba(52,211,153,0.35); }
+  .badge.fail { background: var(--red-bg); color: var(--red); border: 1px solid rgba(248,113,113,0.35); }
+  .badge.warn { background: var(--amber-bg); color: var(--amber); }
+  .badge.cloud { background: var(--purple-bg); color: var(--purple); border: 1px solid rgba(167,139,250,0.35); }
+
+  details.box { margin-top: 6px; background: var(--code-bg); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; font-size: 0.74rem; }
+  details.box summary { cursor: pointer; color: var(--muted); font-weight: 600; }
+  details.box pre { margin: 5px 0 0; white-space: pre-wrap; color: #cbd5e1; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+  .stats { margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.06); font-size: 0.71rem; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+
+  footer { padding: 10px 18px 14px; background: var(--panel); border-top: 1px solid var(--border); }
+  #attachedOracle { max-width: 1400px; margin: 0 auto 6px; font-size: 0.74rem; color: var(--amber); display: none; align-items: center; gap: 8px; }
+  #attachedOracle.active { display: flex; }
+  .composer { display: flex; gap: 10px; align-items: flex-end; max-width: 1400px; margin: 0 auto; }
+  #queryInput {
+    flex: 1; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 12px; font-size: 0.88rem; font-family: inherit;
+    resize: none; min-height: 44px; max-height: 130px;
+  }
+  #queryInput.sql-font { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.84rem; }
+  #queryInput:focus { outline: none; border-color: var(--accent); }
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>NovaMart SQL-in-Weights Arena</h1>
+      <span class="pill" id="devicePill">loading...</span>
+      <span class="pill muted clickable" id="cloudPill" title="Open Cloud Providers settings">Cloud: 0</span>
+      <span class="pill muted" id="ckptCountPill"></span>
+    </div>
+    <div class="toolbar">
+      <div class="seg" id="inputModeSeg">
+        <button data-mode="nl" class="active">Natural Language</button>
+        <button data-mode="sql">Raw SQL</button>
+      </div>
+      <div class="seg" id="colsSeg">
+        <button data-cols="1">1-Up</button>
+        <button data-cols="2">2-Up</button>
+        <button data-cols="3" class="active">3-Up</button>
+      </div>
+      <select id="maxTokensSelect" title="Max output tokens">
+        <option value="384">384 tok</option>
+        <option value="512">512 tok</option>
+        <option value="1024" selected>1024 tok</option>
+        <option value="2048">2048 tok</option>
+      </select>
+      <button class="btn" id="cloudToggleBtn">Cloud Providers</button>
+      <button class="btn" id="dbToggleBtn">DB Explorer</button>
+      <button class="btn" id="clearBtn">Clear</button>
+      <button class="btn" id="refreshBtn">Refresh</button>
+    </div>
+  </header>
+
+  <div class="subbar" id="nlSubbar">
+    <span class="label">Ask NovaMart:</span>
+    <button class="chip" data-nl-id="nl_ho_t1_boston_customers">Held-Out: Boston customers</button>
+    <button class="chip" data-nl-id="nl_ho_t2_count_bronze">Held-Out: Count bronze</button>
+    <button class="chip" data-nl-id="nl_ho_t3_order_112_revenue">Held-Out: Order 112 revenue</button>
+    <button class="chip" data-nl-free="What city does Maya Lin live in?">Freeform: Maya Lin city</button>
+    <select id="nlPresetSelect" style="max-width:270px;"></select>
+    <button class="btn" id="loadNlPresetBtn">Load</button>
+  </div>
+
+  <div class="subbar" id="sqlSubbar" style="display:none;">
+    <span class="label">Try SQL:</span>
+    <button class="chip" data-sql="SELECT * FROM customers WHERE customer_id = 3;">Atomic PK</button>
+    <button class="chip" data-sql="SELECT name, tier FROM customers WHERE city = 'Boston' ORDER BY customer_id;">Held-Out T1</button>
+    <button class="chip" data-sql="SELECT SUM(stock) FROM products WHERE category = 'books';">T2 SUM</button>
+    <button class="chip" data-sql="SELECT SUM(oi.qty * p.price) FROM order_items oi JOIN products p ON oi.product_id = p.product_id WHERE oi.order_id = 112;">Held-Out T3 JOIN</button>
+    <select id="sqlPresetSelect" style="max-width:260px;"></select>
+    <button class="btn" id="loadSqlPresetBtn">Load</button>
+  </div>
+
+  <section id="cloudDrawer">
+    <div class="cloud-grid">
+      <div class="cloud-panel">
+        <div class="cloud-panel-head">
+          <h3>Configured External Providers</h3>
+          <button class="btn sm" id="discoverAllBtn">Discover All</button>
+        </div>
+        <div class="provider-list" id="providerList"></div>
+      </div>
+
+      <div class="cloud-panel">
+        <div class="cloud-panel-head">
+          <h3 id="providerFormTitle">Add External Provider (OpenAI / vLLM)</h3>
+          <button class="btn sm" id="resetProviderFormBtn" style="display:none;">New</button>
+        </div>
+        <form id="providerForm" autocomplete="off">
+          <input type="hidden" id="pfId" value="">
+          <div class="form-grid">
+            <div class="form-row">
+              <label for="pfName">Display Name</label>
+              <input class="field" id="pfName" placeholder="AWS EC2 · vLLM 27B" required>
+            </div>
+            <div class="form-row">
+              <label for="pfBaseUrl">Base URL (OpenAI-compatible)</label>
+              <input class="field" id="pfBaseUrl" placeholder="http://127.0.0.1:8000/v1" required>
+            </div>
+            <div class="form-row">
+              <label for="pfApiKey">
+                <span>API Key (optional)</span>
+                <label class="form-check" id="pfClearKeyWrap" style="display:none; font-weight:400;">
+                  <input type="checkbox" id="pfClearKey"> clear saved
+                </label>
+              </label>
+              <input class="field" id="pfApiKey" type="password" placeholder="sk-... or blank if none">
+            </div>
+            <div class="form-row">
+              <label for="pfApiKeyEnv">API Key Env Var (optional)</label>
+              <input class="field" id="pfApiKeyEnv" placeholder="VLLM_API_KEY">
+            </div>
+            <div class="form-row full">
+              <label for="pfManualModels">Manual Model / LoRA IDs (optional, comma-separated)</label>
+              <input class="field" id="pfManualModels" placeholder="Auto-discovered via /v1/models; add extra LoRA names here if needed">
+            </div>
+            <div class="form-row">
+              <label for="pfTimeout">Timeout (seconds)</label>
+              <input class="field" id="pfTimeout" type="number" min="5" max="600" value="120">
+            </div>
+            <div class="form-row" style="justify-content:flex-end;">
+              <label class="form-check" style="margin-bottom:6px;">
+                <input type="checkbox" id="pfEnabled" checked> Enabled in Arena dropdowns
+              </label>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
+            <button type="button" class="btn" id="testProviderBtn">Test &amp; Discover</button>
+            <button type="submit" class="btn primary" id="saveProviderBtn">Save Provider</button>
+          </div>
+          <div class="test-box" id="providerTestBox"></div>
+        </form>
+        <details class="box" style="margin-top:10px;">
+          <summary>AWS EC2 vLLM + LoRA quick launch &amp; SSH tunnel</summary>
+          <pre># 1. On your EC2 GPU instance (base model + optional SFT/GRPO LoRA adapters):
+vllm serve google/gemma-3-27b-it --port 8000 --enable-lora \
+  --lora-modules sft=/path/to/sft_adapter grpo=/path/to/grpo_adapter
+
+# 2. Tunnel port 8000 locally (no public port exposure needed):
+ssh -N -L 8000:127.0.0.1:8000 ubuntu@&lt;ec2-public-ip&gt;
+
+# 3. Set Base URL above to http://127.0.0.1:8000/v1 and click "Test &amp; Discover".</pre>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section id="dbDrawer"></section>
+  <section id="oracleBar"></section>
+  <main id="arena" class="cols-3"></main>
+
+  <footer>
+    <div id="attachedOracle">
+      <span id="attachedOracleText"></span>
+      <button class="btn" style="padding:1px 7px; font-size:0.7rem;" id="detachOracleBtn">detach oracle</button>
+    </div>
+    <div class="composer">
+      <textarea id="queryInput" rows="2" placeholder="Ask any business question in plain English (e.g. 'How many gold customers live in Austin?' or 'What was the revenue for order 112?')... Enter to run"></textarea>
+      <button class="btn primary" id="runBtn" style="height:44px; padding:0 18px;">Ask</button>
+    </div>
+  </footer>
+
+<script>
+const state = {
+  inputMode: "nl",
+  cols: 3,
+  localEnabled: true,
+  checkpoints: [],
+  providers: [],
+  presets: [],
+  nlPresets: [],
+  attachedNlTask: null,
+  selected: [],
+  histories: [[], [], []],
+  busy: false,
+  initializedSelection: false,
+};
+
+function esc(s) {
+  return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+async function safeJson(resp) {
+  const txt = await resp.text();
+  try { return JSON.parse(txt); } catch { return { error: txt.slice(0, 300) || `HTTP ${resp.status}` }; }
+}
+
+function renderTable(cols, rows) {
+  if (!rows) return `<div style="color:var(--muted); font-size:0.76rem;">(no valid JSON table parsed)</div>`;
+  if (!rows.length) return `<div style="color:var(--muted); font-size:0.76rem;">[] (0 rows)</div>`;
+  const th = (cols && cols.length ? cols : rows[0].map((_, i) => `c${i}`)).map(c => `<th>${esc(c)}</th>`).join("");
+  const tb = rows.map(r => `<tr>${r.map(v => `<td>${esc(v === null ? "NULL" : v)}</td>`).join("")}</tr>`).join("");
+  return `<table class="sql-tbl"><thead><tr>${th}</tr></thead><tbody>${tb}</tbody></table>`;
+}
+
+function buildOptions(selId) {
+  const groups = {};
+  for (const c of state.checkpoints) {
+    (groups[c.group] = groups[c.group] || []).push(c);
+  }
+  return Object.entries(groups).map(([g, list]) =>
+    `<optgroup label="${esc(g)}">${list.map(c =>
+      `<option value="${esc(c.id)}" ${c.id === selId ? "selected" : ""}>${esc(c.label)}</option>`
+    ).join("")}</optgroup>`
+  ).join("");
+}
+
+function findCkpt(id) {
+  return state.checkpoints.find(x => x.id === id) || null;
+}
+
+function renderPaneMeta(id) {
+  const c = findCkpt(id);
+  if (!c) return "";
+  const cloudBadge = c.kind === "remote" ? `<span class="pill purple" style="padding:1px 6px; font-size:0.66rem;">CLOUD</span>` : "";
+  return `${cloudBadge}<span>${esc(c.summary)}</span>`;
+}
+
+function renderCard(item) {
+  if (item.pending) return `<div class="card pending">Querying ${item.isRemote ? "cloud model" : "local weights"} &amp; verifying against SQLite...</div>`;
+  if (item.errorMsg) return `<div class="card err">${esc(item.errorMsg)}</div>`;
+  const d = item.data;
+
+  let badges = "";
+  if (d.verification_mode === "oracle" || item.mode === "sql") {
+    badges += d.exact
+      ? `<span class="badge pass">EXACT PASS (1.0)</span>`
+      : `<span class="badge fail">FAIL (0.0) · ${esc(d.error || "mismatch")}</span>`;
+    if (d.row_f1 !== null && d.row_f1 !== undefined) {
+      badges += `<span class="badge warn">Row F1: ${(d.row_f1 * 100).toFixed(0)}%</span>`;
+    }
+  } else if (d.verification_mode === "self_plan") {
+    badges += d.exact
+      ? `<span class="badge pass">SELF-PLAN VERIFIED (1.0)</span>`
+      : `<span class="badge fail">SELF-PLAN MISMATCH · ${esc(d.error || "diff")}</span>`;
+  } else {
+    badges += `<span class="badge warn">Freeform (no oracle)</span>`;
+  }
+  if (d.source === "remote" && d.provider_name) {
+    badges += `<span class="badge cloud">${esc(d.provider_name)}</span>`;
+  }
+
+  const ansHtml = d.answer_text ? `<div class="nl-answer">${esc(d.answer_text)}</div>` : "";
+  const planHtml = d.sql_plan ? `<div class="plan-box">SQL plan: ${esc(d.sql_plan)}</div>` : "";
+  const thinkHtml = d.think
+    ? `<details class="box"><summary>Scratchpad (&lt;think&gt;)</summary><pre>${esc(d.think)}</pre></details>`
+    : "";
+
+  return `
+    <div class="card">
+      <div class="prompt-q ${item.mode === "sql" ? "sql" : ""}">${esc(item.promptText)}</div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">${badges}</div>
+      ${ansHtml}
+      ${planHtml}
+      ${renderTable(d.columns, d.pred_rows)}
+      ${thinkHtml}
+      <details class="box"><summary>Raw output</summary><pre>${esc(d.raw)}</pre></details>
+      <div class="stats">
+        <span>${d.tokens} tok · ${d.elapsed_sec}s</span>
+        <span>${d.order_sensitive ? "order-sensitive" : "multiset"}</span>
+      </div>
+    </div>
+  `;
+}
+
+function renderArena() {
+  const arena = document.getElementById("arena");
+  arena.className = `cols-${state.cols}`;
+  arena.innerHTML = "";
+  if (!state.checkpoints.length) {
+    arena.innerHTML = `
+      <div class="empty-arena">
+        <h2>No Models Available Yet</h2>
+        <p>The Arena is running in cloud-only mode (<code>--no-local</code>) and no external inference models are discovered yet. Add your AWS EC2 vLLM / OpenAI-compatible endpoint to compare models against the SQLite oracle.</p>
+        <button class="btn primary" id="emptyOpenCloudBtn">Configure Cloud Provider</button>
+      </div>
+    `;
+    document.getElementById("emptyOpenCloudBtn").addEventListener("click", () => toggleCloudDrawer(true));
+    return;
+  }
+  for (let i = 0; i < state.cols; i++) {
+    const cid = state.selected[i] || state.checkpoints[0].id;
+    state.selected[i] = cid;
+    const pane = document.createElement("section");
+    pane.className = "pane";
+    pane.innerHTML = `
+      <div class="pane-head">
+        <select data-pane="${i}">${buildOptions(cid)}</select>
+        <div class="pane-meta" id="meta_${i}">${renderPaneMeta(cid)}</div>
+      </div>
+      <div class="messages" id="msgs_${i}"></div>
+    `;
+    const sel = pane.querySelector("select");
+    sel.addEventListener("change", () => {
+      state.selected[i] = sel.value;
+      document.getElementById(`meta_${i}`).innerHTML = renderPaneMeta(sel.value);
+    });
+    const box = pane.querySelector(".messages");
+    for (const item of state.histories[i]) {
+      box.insertAdjacentHTML("beforeend", renderCard(item));
+    }
+    box.scrollTop = box.scrollHeight;
+    arena.appendChild(pane);
+  }
+}
+
+function pickDefaults(ckpts) {
+  if (!ckpts.length) return [];
+  const remotes = ckpts.filter(c => c.kind === "remote");
+  const hasBase = ckpts.some(c => c.id === "base");
+  if (!hasBase) {
+    return [
+      ckpts[0].id,
+      (ckpts[1] || ckpts[0]).id,
+      (ckpts[2] || ckpts[1] || ckpts[0]).id,
+    ];
+  }
+  const nlGrpo = [...ckpts].reverse().find(c => c.group.includes("NL-GRPO"))?.id;
+  const nlSft = [...ckpts].reverse().find(c => c.group.includes("NL SFT"))?.id;
+  const sqlGrpo = [...ckpts].reverse().find(c => c.group.includes("SQL-GRPO"))?.id;
+  const sft = ckpts.find(c => c.group.includes("SFT"))?.id;
+  if (remotes.length && (nlGrpo || sqlGrpo)) {
+    return ["base", nlGrpo || sqlGrpo, remotes[0].id];
+  }
+  if (nlGrpo && nlSft) return ["base", nlSft, nlGrpo];
+  if (nlSft) return ["base", sqlGrpo || sft || "base", nlSft];
+  if (remotes.length) return ["base", remotes[0].id, (remotes[1] || remotes[0]).id];
+  return ["base", sft || "base", sqlGrpo || sft || "base"];
+}
+
+function syncCheckpointsAndProviders(ckpts, providers) {
+  state.checkpoints = ckpts || [];
+  state.providers = providers || [];
+  document.getElementById("ckptCountPill").textContent = `${state.checkpoints.length} models`;
+  updateCloudPill();
+  renderProviders();
+
+  const validIds = new Set(state.checkpoints.map(c => c.id));
+  if (!state.initializedSelection || !state.selected.length) {
+    state.selected = pickDefaults(state.checkpoints);
+    if (state.checkpoints.length) state.initializedSelection = true;
+  } else {
+    const defaults = pickDefaults(state.checkpoints);
+    for (let i = 0; i < 3; i++) {
+      if (!validIds.has(state.selected[i])) {
+        state.selected[i] = defaults[i] || (state.checkpoints[0] ? state.checkpoints[0].id : "");
+      }
+    }
+  }
+  renderArena();
+}
+
+function updateCloudPill() {
+  const pill = document.getElementById("cloudPill");
+  const enabled = state.providers.filter(p => p.enabled);
+  const online = enabled.filter(p => p.status && p.status.ok);
+  const remoteModelCount = state.checkpoints.filter(c => c.kind === "remote").length;
+  pill.className = "pill clickable";
+  if (!state.providers.length) {
+    pill.classList.add("muted");
+    pill.textContent = "Cloud: 0";
+  } else if (online.length > 0) {
+    pill.classList.add("green");
+    pill.textContent = `Cloud: ${online.length}/${enabled.length} online · ${remoteModelCount} models`;
+  } else if (enabled.length === 0) {
+    pill.classList.add("muted");
+    pill.textContent = `Cloud: ${state.providers.length} paused`;
+  } else {
+    pill.classList.add("red");
+    pill.textContent = `Cloud: ${enabled.length} offline`;
+  }
+}
+
+function renderProviders() {
+  const box = document.getElementById("providerList");
+  if (!state.providers.length) {
+    box.innerHTML = `
+      <div class="provider-card">
+        <div style="font-size:0.8rem; font-weight:600;">No external providers configured</div>
+        <div style="font-size:0.74rem; color:var(--muted); line-height:1.45;">
+          Connect an OpenAI-compatible server (vLLM, SGLang, TGI, Ollama) running on your AWS EC2 GPU instance. Models and vLLM LoRA adapters discovered via <code>/v1/models</code> appear directly in the Arena dropdowns.
+        </div>
+      </div>
+    `;
+    return;
+  }
+  box.innerHTML = state.providers.map(p => {
+    const st = p.status || {};
+    let dotClass = "";
+    let statusTxt = "Unchecked";
+    if (!p.enabled) {
+      dotClass = "warn";
+      statusTxt = "Disabled";
+    } else if (st.ok) {
+      dotClass = "ok";
+      statusTxt = `Online · ${st.latency_ms != null ? st.latency_ms + "ms" : "ok"}`;
+    } else if (st.checked) {
+      dotClass = "err";
+      statusTxt = "Offline";
+    }
+    const authTxt = p.api_key_source === "saved"
+      ? "Auth: saved key"
+      : p.api_key_source === "env"
+        ? `Auth: $${p.api_key_env}`
+        : p.api_key_source === "env_missing"
+          ? `Auth: $${p.api_key_env} (unset)`
+          : "Auth: none";
+    const models = st.models || [];
+    const modelsHtml = models.length
+      ? `<div class="provider-models">${models.map(m =>
+          `<span class="model-tag ${m.is_lora ? "lora" : ""}" title="${esc(m.parent ? `LoRA on ${m.parent}` : m.model_id)}">${esc(m.model_id)}${m.is_lora ? " [LoRA]" : ""}</span>`
+        ).join("")}</div>`
+      : `<div style="font-size:0.72rem; color:var(--muted);">No models discovered yet.</div>`;
+    const errHtml = st.error && p.enabled ? `<div class="provider-err">${esc(st.error)}</div>` : "";
+    return `
+      <div class="provider-card ${p.enabled ? "" : "disabled"}" data-pid="${esc(p.id)}">
+        <div class="provider-top">
+          <div class="provider-name"><span class="dot ${dotClass}"></span>${esc(p.name)}</div>
+          <span class="pill ${!p.enabled ? "muted" : st.ok ? "green" : st.checked ? "red" : "muted"}">${esc(statusTxt)}</span>
+        </div>
+        <div class="provider-url">${esc(p.base_url)} · ${esc(authTxt)}</div>
+        ${modelsHtml}
+        ${errHtml}
+        <div class="provider-actions">
+          <button class="btn sm" data-action="probe" data-pid="${esc(p.id)}">Discover</button>
+          <button class="btn sm" data-action="edit" data-pid="${esc(p.id)}">Edit</button>
+          <button class="btn sm" data-action="toggle" data-pid="${esc(p.id)}">${p.enabled ? "Disable" : "Enable"}</button>
+          <button class="btn sm danger" data-action="delete" data-pid="${esc(p.id)}">Delete</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function showTestBox(kind, html) {
+  const el = document.getElementById("providerTestBox");
+  el.className = `test-box show ${kind}`;
+  el.innerHTML = html;
+}
+
+function clearTestBox() {
+  const el = document.getElementById("providerTestBox");
+  el.className = "test-box";
+  el.innerHTML = "";
+}
+
+function readProviderForm() {
+  return {
+    id: document.getElementById("pfId").value.trim() || undefined,
+    name: document.getElementById("pfName").value.trim(),
+    base_url: document.getElementById("pfBaseUrl").value.trim(),
+    api_key: document.getElementById("pfApiKey").value.trim(),
+    clear_api_key: document.getElementById("pfClearKey").checked,
+    api_key_env: document.getElementById("pfApiKeyEnv").value.trim(),
+    manual_models: document.getElementById("pfManualModels").value.trim(),
+    timeout_sec: parseFloat(document.getElementById("pfTimeout").value) || 120,
+    enabled: document.getElementById("pfEnabled").checked,
+    probe: true,
+  };
+}
+
+function resetProviderForm() {
+  document.getElementById("pfId").value = "";
+  document.getElementById("pfName").value = "";
+  document.getElementById("pfBaseUrl").value = "";
+  document.getElementById("pfApiKey").value = "";
+  document.getElementById("pfApiKey").placeholder = "sk-... or blank if none";
+  document.getElementById("pfClearKey").checked = false;
+  document.getElementById("pfClearKeyWrap").style.display = "none";
+  document.getElementById("pfApiKeyEnv").value = "";
+  document.getElementById("pfManualModels").value = "";
+  document.getElementById("pfTimeout").value = "120";
+  document.getElementById("pfEnabled").checked = true;
+  document.getElementById("providerFormTitle").textContent = "Add External Provider (OpenAI / vLLM)";
+  document.getElementById("saveProviderBtn").textContent = "Save Provider";
+  document.getElementById("resetProviderFormBtn").style.display = "none";
+  clearTestBox();
+}
+
+function loadProviderIntoForm(pid) {
+  const p = state.providers.find(x => x.id === pid);
+  if (!p) return;
+  document.getElementById("pfId").value = p.id;
+  document.getElementById("pfName").value = p.name;
+  document.getElementById("pfBaseUrl").value = p.base_url;
+  document.getElementById("pfApiKey").value = "";
+  const hasSaved = p.api_key_source === "saved";
+  document.getElementById("pfApiKey").placeholder = hasSaved
+    ? "(saved key kept if left blank)"
+    : "sk-... or blank if none";
+  document.getElementById("pfClearKey").checked = false;
+  document.getElementById("pfClearKeyWrap").style.display = hasSaved ? "inline-flex" : "none";
+  document.getElementById("pfApiKeyEnv").value = p.api_key_env || "";
+  document.getElementById("pfManualModels").value = (p.manual_models || []).join(", ");
+  document.getElementById("pfTimeout").value = String(p.timeout_sec || 120);
+  document.getElementById("pfEnabled").checked = !!p.enabled;
+  document.getElementById("providerFormTitle").textContent = `Edit Provider: ${p.name}`;
+  document.getElementById("saveProviderBtn").textContent = "Update Provider";
+  document.getElementById("resetProviderFormBtn").style.display = "inline-block";
+  clearTestBox();
+}
+
+function toggleCloudDrawer(forceOpen) {
+  const el = document.getElementById("cloudDrawer");
+  const open = typeof forceOpen === "boolean" ? forceOpen : !el.classList.contains("open");
+  el.classList.toggle("open", open);
+  document.getElementById("cloudToggleBtn").classList.toggle("active", open);
+}
+
+function updateOracleAttachment() {
+  const el = document.getElementById("attachedOracle");
+  if (state.inputMode === "nl" && state.attachedNlTask) {
+    el.classList.add("active");
+    const t = state.attachedNlTask;
+    document.getElementById("attachedOracleText").textContent =
+      `Strict SQLite oracle attached [${t.split.toUpperCase()} T${t.tier} · ${t.task_id}] -> ${t.oracle_sql}`;
+  } else {
+    el.classList.remove("active");
+  }
+}
+
+function setInputMode(mode) {
+  state.inputMode = mode;
+  document.querySelectorAll("#inputModeSeg button").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
+  document.getElementById("nlSubbar").style.display = mode === "nl" ? "flex" : "none";
+  document.getElementById("sqlSubbar").style.display = mode === "sql" ? "flex" : "none";
+  const inp = document.getElementById("queryInput");
+  inp.classList.toggle("sql-font", mode === "sql");
+  inp.placeholder = mode === "nl"
+    ? "Ask any business question in plain English (e.g. 'How many gold customers live in Austin?')... Enter to ask"
+    : "Write ANY read-only SQL query on NovaMartDB (e.g. SELECT * FROM customers WHERE city = 'Austin';)... Enter to run";
+  document.getElementById("runBtn").textContent = mode === "nl" ? "Ask" : "Run SQL";
+  updateOracleAttachment();
+}
+
+async function loadMeta(refreshRemote = false) {
+  const url = refreshRemote ? "/api/meta?refresh_remote=1" : "/api/meta";
+  const res = await fetch(url);
+  const data = await safeJson(res);
+  if (!res.ok) return;
+  state.localEnabled = !!data.local_enabled;
+  state.presets = data.presets || [];
+  state.nlPresets = data.nl_presets || [];
+  const devPill = document.getElementById("devicePill");
+  if (data.local_enabled && data.model_id) {
+    devPill.textContent = `${data.model_id.split("/").pop()} · ${data.device}`;
+  } else {
+    devPill.textContent = "Cloud-Only Mode";
+  }
+
+  document.getElementById("sqlPresetSelect").innerHTML = state.presets.map((p, idx) =>
+    `<option value="${idx}">[${p.split.toUpperCase()} T${p.tier}] ${esc(p.task_id)}</option>`
+  ).join("");
+  document.getElementById("nlPresetSelect").innerHTML = state.nlPresets.map((p, idx) =>
+    `<option value="${idx}">[${p.split.toUpperCase()} T${p.tier}] ${esc(p.task_id)}</option>`
+  ).join("");
+
+  const drawer = document.getElementById("dbDrawer");
+  drawer.innerHTML = Object.entries(data.database).map(([tbl, info]) =>
+    `<div class="db-card"><h3>${esc(tbl)} (${info.rows.length} rows)</h3>${renderTable(info.columns, info.rows)}</div>`
+  ).join("");
+
+  syncCheckpointsAndProviders(data.checkpoints, data.providers);
+}
+
+async function runPrompt() {
+  if (state.busy) return;
+  if (!state.checkpoints.length) {
+    toggleCloudDrawer(true);
+    return;
+  }
+  const text = document.getElementById("queryInput").value.trim();
+  if (!text) return;
+  state.busy = true;
+  document.getElementById("runBtn").disabled = true;
+
+  const mode = state.inputMode;
+  const attached = mode === "nl" ? state.attachedNlTask : null;
+  const maxTokens = parseInt(document.getElementById("maxTokensSelect").value, 10) || 512;
+
+  const slotIndices = [];
+  for (let i = 0; i < state.cols; i++) {
+    const cid = state.selected[i] || state.checkpoints[0].id;
+    const ck = findCkpt(cid);
+    state.histories[i].push({ mode, promptText: text, pending: true, isRemote: ck?.kind === "remote" });
+    slotIndices.push({ paneIdx: i, histIdx: state.histories[i].length - 1, cid });
+  }
+  renderArena();
+
+  let sawOracle = false;
+  try {
+    await Promise.all(slotIndices.map(async ({ paneIdx, histIdx, cid }) => {
+      const endpoint = mode === "nl" ? "/api/ask" : "/api/query";
+      const reqBody = mode === "nl"
+        ? {
+            question: text,
+            task_id: attached ? attached.task_id : null,
+            oracle_sql: attached ? attached.oracle_sql : null,
+            checkpoints: [cid],
+            max_new_tokens: maxTokens,
+            temperature: 0.0,
+          }
+        : { sql: text, checkpoints: [cid], max_new_tokens: maxTokens, temperature: 0.0 };
+
+      const resp = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(reqBody),
+      });
+      const payload = await safeJson(resp);
+      if (!resp.ok) {
+        state.histories[paneIdx][histIdx] = { mode, promptText: text, errorMsg: payload.error || resp.statusText };
+      } else {
+        if (payload.gold_rows) {
+          sawOracle = true;
+          const ob = document.getElementById("oracleBar");
+          ob.classList.add("open");
+          ob.innerHTML = `
+            <div class="oracle-head">
+              <span>SQLite Oracle Ground Truth (${payload.gold_rows.length} rows)</span>
+              <span style="color:var(--muted); font-family:monospace;">${esc(payload.oracle_sql || payload.sql)}</span>
+            </div>
+            ${renderTable(payload.columns, payload.gold_rows)}
+          `;
+        }
+        state.histories[paneIdx][histIdx] = { mode, promptText: text, data: payload.results[0] };
+      }
+      renderArena();
+    }));
+    if (!sawOracle) {
+      document.getElementById("oracleBar").classList.remove("open");
+    }
+  } finally {
+    state.attachedNlTask = null;
+    updateOracleAttachment();
+    state.busy = false;
+    document.getElementById("runBtn").disabled = false;
+  }
+}
+
+document.getElementById("cloudToggleBtn").addEventListener("click", () => toggleCloudDrawer());
+document.getElementById("cloudPill").addEventListener("click", () => toggleCloudDrawer());
+
+document.getElementById("testProviderBtn").addEventListener("click", async () => {
+  const payload = readProviderForm();
+  if (!payload.base_url) {
+    showTestBox("err", "Please enter a Base URL first.");
+    return;
+  }
+  showTestBox("info", "Probing <code>/models</code>...");
+  const resp = await fetch("/api/providers/test", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await safeJson(resp);
+  if (!resp.ok) {
+    showTestBox("err", esc(data.error || resp.statusText));
+    return;
+  }
+  if (data.ok) {
+    const names = (data.models || []).map(m => `${esc(m.model_id)}${m.is_lora ? " [LoRA]" : ""}`).join(", ");
+    showTestBox(
+      "ok",
+      `Connected to <code>${esc(data.normalized_url)}</code> (${data.latency_ms}ms) · Found ${data.models.length} model(s)` +
+      (names ? `: <div style="margin-top:4px; font-family:monospace;">${names}</div>` : "")
+    );
+  } else {
+    showTestBox("err", `Connection failed (${esc(data.normalized_url)}): ${esc(data.error || "Unknown error")}`);
+  }
+});
+
+document.getElementById("providerForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const payload = readProviderForm();
+  showTestBox("info", "Saving & discovering models...");
+  const resp = await fetch("/api/providers", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await safeJson(resp);
+  if (!resp.ok) {
+    showTestBox("err", esc(data.error || resp.statusText));
+    return;
+  }
+  syncCheckpointsAndProviders(data.checkpoints, data.providers);
+  const saved = data.provider;
+  resetProviderForm();
+  if (saved && saved.status && saved.status.ok) {
+    showTestBox("ok", `Saved "${esc(saved.name)}" — discovered ${saved.status.model_count} model(s).`);
+  } else if (saved && saved.status && saved.status.error) {
+    showTestBox("err", `Saved "${esc(saved.name)}", but discovery failed: ${esc(saved.status.error)}`);
+  } else {
+    showTestBox("ok", `Saved "${esc(payload.name)}".`);
+  }
+});
+
+document.getElementById("resetProviderFormBtn").addEventListener("click", resetProviderForm);
+
+document.getElementById("discoverAllBtn").addEventListener("click", async () => {
+  const btn = document.getElementById("discoverAllBtn");
+  btn.disabled = true;
+  btn.textContent = "Probing...";
+  try {
+    const resp = await fetch("/api/providers/refresh", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    const data = await safeJson(resp);
+    if (resp.ok) syncCheckpointsAndProviders(data.checkpoints, data.providers);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Discover All";
+  }
+});
+
+document.getElementById("providerList").addEventListener("click", async (e) => {
+  const btn = e.target.closest("button[data-action]");
+  if (!btn) return;
+  const pid = btn.dataset.pid;
+  const action = btn.dataset.action;
+  if (action === "edit") {
+    loadProviderIntoForm(pid);
+    return;
+  }
+  if (action === "probe") {
+    btn.disabled = true;
+    try {
+      const resp = await fetch("/api/providers/refresh", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ provider_id: pid }),
+      });
+      const data = await safeJson(resp);
+      if (resp.ok) syncCheckpointsAndProviders(data.checkpoints, data.providers);
+    } finally {
+      btn.disabled = false;
+    }
+    return;
+  }
+  if (action === "toggle") {
+    const p = state.providers.find(x => x.id === pid);
+    if (!p) return;
+    const resp = await fetch("/api/providers", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: p.id,
+        name: p.name,
+        base_url: p.base_url,
+        api_key_env: p.api_key_env,
+        manual_models: p.manual_models,
+        timeout_sec: p.timeout_sec,
+        enabled: !p.enabled,
+        probe: !p.enabled,
+      }),
+    });
+    const data = await safeJson(resp);
+    if (resp.ok) syncCheckpointsAndProviders(data.checkpoints, data.providers);
+    return;
+  }
+  if (action === "delete") {
+    const resp = await fetch(`/api/providers/${encodeURIComponent(pid)}`, { method: "DELETE" });
+    const data = await safeJson(resp);
+    if (resp.ok) {
+      if (document.getElementById("pfId").value === pid) resetProviderForm();
+      syncCheckpointsAndProviders(data.checkpoints, data.providers);
+    }
+  }
+});
+
+document.getElementById("inputModeSeg").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-mode]");
+  if (btn) setInputMode(btn.dataset.mode);
+});
+document.getElementById("colsSeg").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-cols]");
+  if (!btn) return;
+  state.cols = parseInt(btn.dataset.cols, 10);
+  document.querySelectorAll("#colsSeg button").forEach(b => b.classList.toggle("active", b === btn));
+  renderArena();
+});
+document.getElementById("dbToggleBtn").addEventListener("click", () => {
+  const open = document.getElementById("dbDrawer").classList.toggle("open");
+  document.getElementById("dbToggleBtn").classList.toggle("active", open);
+});
+document.getElementById("clearBtn").addEventListener("click", () => {
+  state.histories = [[], [], []];
+  state.attachedNlTask = null;
+  updateOracleAttachment();
+  document.getElementById("oracleBar").classList.remove("open");
+  renderArena();
+});
+document.getElementById("refreshBtn").addEventListener("click", () => loadMeta(true));
+document.getElementById("runBtn").addEventListener("click", runPrompt);
+document.getElementById("detachOracleBtn").addEventListener("click", () => {
+  state.attachedNlTask = null;
+  updateOracleAttachment();
+});
+document.getElementById("queryInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); runPrompt(); }
+});
+document.getElementById("queryInput").addEventListener("input", () => {
+  if (state.attachedNlTask && document.getElementById("queryInput").value.trim() !== state.attachedNlTask.question) {
+    state.attachedNlTask = null;
+    updateOracleAttachment();
+  }
+});
+
+document.querySelectorAll(".chip[data-nl-id]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const t = state.nlPresets.find(x => x.task_id === btn.dataset.nlId);
+    if (!t) return;
+    state.attachedNlTask = t;
+    document.getElementById("queryInput").value = t.question;
+    updateOracleAttachment();
+    runPrompt();
+  });
+});
+document.querySelectorAll(".chip[data-nl-free]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    state.attachedNlTask = null;
+    updateOracleAttachment();
+    document.getElementById("queryInput").value = btn.dataset.nlFree;
+    runPrompt();
+  });
+});
+document.getElementById("loadNlPresetBtn").addEventListener("click", () => {
+  const idx = parseInt(document.getElementById("nlPresetSelect").value, 10);
+  const t = state.nlPresets[idx];
+  if (!t) return;
+  state.attachedNlTask = t;
+  document.getElementById("queryInput").value = t.question;
+  updateOracleAttachment();
+  document.getElementById("queryInput").focus();
+});
+
+document.querySelectorAll(".chip[data-sql]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.getElementById("queryInput").value = btn.dataset.sql;
+    runPrompt();
+  });
+});
+document.getElementById("loadSqlPresetBtn").addEventListener("click", () => {
+  const idx = parseInt(document.getElementById("sqlPresetSelect").value, 10);
+  if (state.presets[idx]) {
+    document.getElementById("queryInput").value = state.presets[idx].sql;
+    document.getElementById("queryInput").focus();
+  }
+});
+
+setInputMode("nl");
+loadMeta(false);
+</script>
+</body>
+</html>

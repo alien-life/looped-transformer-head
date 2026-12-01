@@ -14,7 +14,7 @@ quant = ["bitsandbytes"]
 dev = ["pytest"]
 
 [tool.setuptools]
-packages = ["lth"]
+packages = ["lth", "grpo_code", "sql_weights"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

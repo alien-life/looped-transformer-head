@@ -3,10 +3,20 @@ __pycache__/
 .pytest_cache/
 .lth-job.lock
 
+# Secrets and local provider configs
+.env
+.env.*
+runs/**/providers.json
+
 # Large generated datasets, hidden-state caches, model weights, and raw prediction dumps
 data/
 *.pt
 *.npy
+*.safetensors
+*.bin
+*.ckpt
+*.gguf
+runs/**/final_policy/
 runs/**/hidden_*/
 runs/**/predictions/
 runs/**/*.log

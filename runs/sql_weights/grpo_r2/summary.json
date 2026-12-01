@@ -1,0 +1,263 @@
+{
+  "stage": "sql_grpo",
+  "config": {
+    "model_id": "Qwen/Qwen2.5-Coder-0.5B-Instruct",
+    "dtype": "fp16",
+    "init_adapter": "runs/sql_weights/sft_cot/final_policy",
+    "lora_r": 32,
+    "lora_alpha": 64,
+    "lora_dropout": 0.0,
+    "gradient_checkpointing": true,
+    "total_steps": 30,
+    "batch_size": 4,
+    "group_size": 8,
+    "mu": 2,
+    "micro_batch_size": 2,
+    "gen_batch_size": 8,
+    "max_new_tokens": 320,
+    "temperature": 0.85,
+    "top_p": 0.95,
+    "lr": 1e-05,
+    "weight_decay": 0.01,
+    "grad_clip": 1.0,
+    "clip_eps": 0.2,
+    "beta_kl": 0.04,
+    "loss_agg": "seq_mean",
+    "active_band_low": 0.2,
+    "active_band_high": 0.75,
+    "ema_alpha": 0.3,
+    "retire_threshold": 0.95,
+    "retire_patience": 3,
+    "eval_every": 10,
+    "seed": 42
+  },
+  "initial_atomic_recall": 1.0,
+  "final_atomic_recall": 1.0,
+  "initial_held_out_pass_at_1": 0.2222,
+  "final_held_out_pass_at_1": 0.2222,
+  "final_held_out_tier_pass_at_1": {
+    "1": 0.3333,
+    "2": 0.3333,
+    "3": 0.0
+  },
+  "final_tier_pass_rate": {
+    "1": 0.1,
+    "2": 0.299,
+    "3": 0.0
+  },
+  "curriculum": {
+    "t1_austin_customers": {
+      "tier": 1,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "t1_gold_customers": {
+      "tier": 1,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "t1_seattle_gold": {
+      "tier": 1,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "t1_electronics_names": {
+      "tier": 1,
+      "pass_rate": 1.0,
+      "status": "active",
+      "near_perfect_streak": 21,
+      "updates": 41
+    },
+    "t1_price_ge_80": {
+      "tier": 1,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "t1_low_stock": {
+      "tier": 1,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "t1_top3_expensive": {
+      "tier": 1,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "t1_cancelled_orders": {
+      "tier": 1,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "t1_march_orders": {
+      "tier": 1,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "t1_bulk_items": {
+      "tier": 1,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "t2_count_gold": {
+      "tier": 2,
+      "pass_rate": 0.9987,
+      "status": "retired",
+      "near_perfect_streak": 11,
+      "updates": 22
+    },
+    "t2_count_by_city": {
+      "tier": 2,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "t2_count_by_tier": {
+      "tier": 2,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "t2_count_by_category": {
+      "tier": 2,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "t2_sum_stock_books": {
+      "tier": 2,
+      "pass_rate": 0.9999,
+      "status": "retired",
+      "near_perfect_streak": 18,
+      "updates": 41
+    },
+    "t2_max_price_home": {
+      "tier": 2,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "t2_orders_by_status": {
+      "tier": 2,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "t2_repeat_customers": {
+      "tier": 2,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "t2_total_qty_order_101": {
+      "tier": 2,
+      "pass_rate": 0.9912,
+      "status": "retired",
+      "near_perfect_streak": 5,
+      "updates": 20
+    },
+    "t2_sum_stock_by_cat": {
+      "tier": 2,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "t3_cancelled_customer_names": {
+      "tier": 3,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "t3_pending_customer_names": {
+      "tier": 3,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "t3_order_101_products": {
+      "tier": 3,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "t3_order_104_revenue": {
+      "tier": 3,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "t3_order_108_revenue": {
+      "tier": 3,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "t3_gold_paid_orders": {
+      "tier": 3,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "t3_orders_per_city": {
+      "tier": 3,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "t3_customers_no_orders": {
+      "tier": 3,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "t3_unpurchased_products": {
+      "tier": 3,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    },
+    "t3_austin_order_count": {
+      "tier": 3,
+      "pass_rate": 0.0,
+      "status": "pending_hard",
+      "near_perfect_streak": 0,
+      "updates": 1
+    }
+  },
+  "checkpoint": "runs/sql_weights/grpo_r2/final_policy",
+  "metrics_path": "runs/sql_weights/grpo_r2/metrics.jsonl",
+  "steps_completed": 30
+}
